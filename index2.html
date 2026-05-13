@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Сечения многогранников — интерактивный тренажёр</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        :root {
+            --bg: #050816;
+            --accent: #4f46e5;
+            --accent-2: #22d3ee;
+            --text: #e5e7eb;
+            --text-muted: #9ca3af;
+            --danger: #f97373;
+            --radius-lg: 18px;
+            --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.55);
+            --transition-fast: 0.18s ease-out;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+            "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.16), transparent 55%),
+                radial-gradient(circle at 100% 100%, rgba(129, 140, 248, 0.13), transparent 55%),
+                var(--bg);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        header {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(17, 24, 39, 0.95));
+            border-radius: 24px;
+            padding: 20px 22px 18px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px 18px;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: "";
+            position: absolute;
+            inset: -40%;
+            background:
+                    radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.18), transparent 55%),
+                    radial-gradient(circle at 100% 100%, rgba(129, 140, 248, 0.14), transparent 55%);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .header-main { position: relative; z-index: 1; }
+
+        .title {
+            margin: 0 0 4px;
+            font-size: 1.4rem;
+            letter-spacing: 0.03em;
+            font-weight: 650;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-pill {
+            font-size: 0.75rem;
+            border-radius: 999px;
+            padding: 2px 8px;
+            border: 1px solid rgba(129, 140, 248, 0.6);
+            background: rgba(15, 23, 42, 0.7);
+            color: var(--accent-2);
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+        }
+
+        .subtitle {
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            max-width: 520px;
+        }
+
+        .header-badge {
+            position: relative;
+            z-index: 1;
+            padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 999px;
+            border: 1px solid rgba(55, 65, 81, 0.9);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            backdrop-filter: blur(10px);
+        }
+
+        .header-badge-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: radial-gradient(circle, #22c55e, #16a34a);
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+        }
+
+        .header-badge-accent { color: var(--accent-2); font-weight: 600; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+            gap: 18px;
+        }
+
+        @media (max-width: 1024px) {
+            .layout {
+                grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr);
+                grid-template-rows: auto auto;
+            }
+            .steps-card { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 780px) {
+            body { padding: 10px; }
+            header { padding: 16px 16px 14px; border-radius: 18px; }
+            .layout { grid-template-columns: minmax(0, 1fr); }
+            .viewer-card { order: -1; }
+        }
+
+        .card {
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(31, 41, 55, 0.95);
+            background: radial-gradient(circle at 0 0, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.94));
+            box-shadow: var(--shadow-soft);
+            padding: 16px 16px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 120% -10%, rgba(56, 189, 248, 0.07), transparent 55%);
+            opacity: 0.9;
+            pointer-events: none;
+        }
+
+        .card-inner {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+        }
+
+        .controls-card { background: radial-gradient(circle at -10% 0, rgba(79, 70, 229, 0.26), rgba(15, 23, 42, 0.98)); }
+        .viewer-card   { background: radial-gradient(circle at 0 0, rgba(34, 211, 238, 0.2), rgba(15, 23, 42, 0.98)); }
+        .steps-card    { background: radial-gradient(circle at 0 0, rgba(129, 140, 248, 0.16), rgba(15, 23, 42, 0.98)); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .card-title {
+            font-size: 0.98rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .card-caption { font-size: 0.78rem; color: var(--text-muted); }
+
+        .badge {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.6);
+            color: var(--text-muted);
+            background: rgba(15, 23, 42, 0.85);
+            letter-spacing: 0.06em;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.4);
+        }
+
+        .field-group { display: flex; flex-direction: column; gap: 10px; }
+        .field-row   { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .field { flex: 1 1 90px; min-width: 0; }
+
+        .field label {
+            display: block;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        select {
+            width: 100%;
+            border-radius: 999px;
+            border: 1px solid rgba(75, 85, 99, 0.9);
+            background:
+                    radial-gradient(circle at 0 0, rgba(37, 99, 235, 0.16), transparent 40%),
+                    rgba(15, 23, 42, 0.98);
+            color: var(--text);
+            font-size: 0.85rem;
+            padding: 6px 10px;
+            outline: none;
+            appearance: none;
+            transition: border-color var(--transition-fast),
+            box-shadow var(--transition-fast),
+            transform var(--transition-fast);
+        }
+
+        select:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.4);
+            transform: translateY(-0.5px);
+        }
+
+        select:focus-visible {
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.55);
+        }
+
+        .select-wrapper { position: relative; }
+        .select-wrapper::after {
+            content: "▾";
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-55%);
+            pointer-events: none;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .hint-text   { font-size: 0.78rem; color: var(--text-muted); }
+        .hint-accent { color: var(--accent-2); }
+
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+
+        button {
+            border-radius: 999px;
+            border: none;
+            padding: 7px 14px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background:
+                    radial-gradient(circle at 0 0, rgba(34, 211, 238, 0.2), transparent 50%),
+                    linear-gradient(135deg, var(--accent), #0ea5e9);
+            color: white;
+            box-shadow: 0 14px 35px rgba(37, 99, 235, 0.55);
+            transition: transform var(--transition-fast),
+            box-shadow var(--transition-fast),
+            filter var(--transition-fast),
+            opacity var(--transition-fast);
+        }
+
+        button span.btn-icon { font-size: 1rem; }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 40px rgba(37, 99, 235, 0.7);
+            filter: brightness(1.03);
+        }
+
+        button:active {
+            transform: translateY(0) scale(0.99);
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.85);
+        }
+
+        .btn-secondary {
+            background: radial-gradient(circle at 100% 0, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.96));
+            border: 1px solid rgba(55, 65, 81, 0.95);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+            color: var(--text-muted);
+        }
+
+        .btn-secondary:hover {
+            filter: none;
+            border-color: rgba(148, 163, 184, 0.95);
+        }
+
+        #scene-container {
+            width: 100%;
+            height: 420px;
+            border-radius: 16px;
+            border: 1px solid rgba(55, 65, 81, 0.9);
+            background: radial-gradient(circle at 20% 0, rgba(30, 64, 175, 0.5), #020617);
+            overflow: hidden;
+        }
+
+        @media (min-height: 800px) { #scene-container { height: 520px; } }
+
+        .viewer-hint {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .viewer-hint span { display: inline-flex; align-items: center; gap: 6px; }
+
+        .kbd {
+            padding: 2px 6px;
+            border-radius: 6px;
+            border: 1px solid rgba(75, 85, 99, 0.9);
+            background: rgba(15, 23, 42, 0.9);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .steps-list {
+            margin: 0;
+            padding-left: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 380px;
+            overflow: auto;
+            scrollbar-width: thin;
+        }
+
+        .steps-list li {
+            padding: 4px 6px 4px 2px;
+            border-radius: 8px;
+            background: transparent;
+            border-left: 2px solid rgba(55, 65, 81, 0.95);
+            transition: background var(--transition-fast), border-color var(--transition-fast),
+            transform var(--transition-fast);
+        }
+
+        .steps-list li.highlighted {
+            background: rgba(15, 23, 42, 0.96);
+            border-color: var(--accent-2);
+            transform: translateX(2px);
+        }
+
+        .steps-list strong { color: var(--accent-2); }
+
+        .steps-list code {
+            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas;
+            font-size: 0.78em;
+            background: rgba(15, 23, 42, 0.9);
+            padding: 2px 4px;
+            border-radius: 6px;
+            border: 1px solid rgba(55, 65, 81, 0.96);
+        }
+
+        .status { font-size: 0.78rem; margin-top: 2px; }
+        .status-ok    { color: var(--accent-2); }
+        .status-error { color: var(--danger); }
+
+        footer {
+            font-size: 0.75rem;
+            color: #6b7280;
+            text-align: center;
+            padding: 0 2px 2px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .viewer-card {
+    position: relative;
+}
+
+#scene-container {
+    position: relative;
+}
+
+#notebook-overlay {
+
+    position: absolute;
+
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    pointer-events: none;
+
+    z-index: 20;
+
+    opacity: 0.95;
+}
+
+#notebook-overlay {
+
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(80,120,255,0.15) 1px,
+            transparent 1px
+        ),
+
+        linear-gradient(
+            to right,
+            rgba(80,120,255,0.15) 1px,
+            transparent 1px
+        );
+
+    background-size: 40px 40px;
+}
+    </style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <div class="header-main">
+            <div class="title">
+                Сечения многогранников онлайн
+                <span class="title-pill">Учебный тренажёр</span>
+            </div>
+            <p class="subtitle">
+                Отметь точки на фигуре — тренажёр сам построит сечение и выдаст готовое школьное построение:
+                сначала соединение точек отрезками, затем — дополнительные точки от продолжения этих прямых.
+            </p>
+        </div>
+        <div class="header-badge">
+            <span class="header-badge-dot"></span>
+            <span>Режим:</span>
+            <span class="header-badge-accent">клики по фигуре + готовый текст построения</span>
+        </div>
+    </header>
+
+    <main class="layout">
+
+        <section class="card controls-card">
+            <div class="card-inner">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">Настройки задачи</div>
+                        <div id="poly-caption" class="card-caption">
+                            Вершины обозначены A, B, C…; точки по клику — P₁, P₂, P₃….
+                        </div>
+                    </div>
+                    <div class="badge">
+                        <span class="badge-dot"></span>
+                        <span id="poly-info">Куб • 8 вершин</span>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="poly-select">Многогранник</label>
+                            <div class="select-wrapper">
+                                <select id="poly-select">
+                                    <option value="cube">Куб ABCDA₁B₁C₁D₁</option>
+                                    <option value="rectPrism">Прямоугольный параллелепипед ABCDA₁B₁C₁D₁</option>
+                                    <option value="prism3">Треугольная призма ABC A₁B₁C₁</option>
+                                    <option value="hexPrism">Правильная шестигранная призма A…F A₁…F₁</option>
+                                    <option value="pyramid4">Пирамида SABCD</option>
+                                    <option value="tetra">Правильный тетраэдр ABCD</option>
+                                    <option value="octa">Октаэдр ABCDEF</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hint-text">
+                        <span class="hint-accent">Как пользоваться:</span>
+                        кликни по поверхности фигуры — появятся точки (рядом с вершиной — её буква, внутри грани — P₁, P₂…).
+                        Выбери несколько точек, нажми «Построить сечение» — появятся точки K₁, K₂, …,
+                        следы продолжений прямых и текст школьного построения.
+                    </div>
+
+                    <div class="btn-row">
+                        <button id="build-btn">
+                            <span class="btn-icon">✦</span>
+                            <span>Построить сечение</span>
+                        </button>
+                        <button id="animate-btn" class="btn-secondary">
+                            ▶ Пошагово
+                        </button>
+                        <button id="reset-btn" class="btn-secondary">
+                            ⟲ Сбросить всё
+                        </button>
+                    </div>
+
+                    <div id="status" class="status status-ok">
+                        Кликни по нескольким точкам на фигуре. Для построения нужно ≥3 неколлинеарные точки.
+                        Текущий выбор: <span id="selected-label">—</span>.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+  
+        <section class="card viewer-card">
+            <div class="card-inner">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">3D-модель с сечением</div>
+                        <div class="card-caption">
+                            Многогранник, исходные точки, точки K₁, K₂…, линии-продолжения на гранях и многоугольник сечения.
+                        </div>
+                    </div>
+                </div>
+
+                <div id="scene-container"></div>
+                <canvas id="notebook-overlay"></canvas>
+
+                <div class="viewer-hint">
+                    <span>
+                        Управление: <span class="kbd">ЛКМ</span> — вращение,
+                        <span class="kbd">ПКМ</span> — панорама,
+                        <span class="kbd">колёсико</span> — масштаб.
+                    </span>
+                    <span>
+                        Клик по поверхности ставит точку. Сечение строится по трём неколлинеарным отмеченным точкам.
+                    </span>
+                </div>
+            </div>
+        </section>
+
+
+        <section class="card steps-card">
+            <div class="card-inner">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">Текст построения сечения</div>
+                        <div class="card-caption">
+                            Формулировки в духе решений: соединяем точки, продолжаем прямые до рёбер,
+                            находим K₁, K₂… и описываем многоугольник сечения.
+                        </div>
+                    </div>
+                </div>
+
+                <ol id="steps-list" class="steps-list"></ol>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        MADE BY GRENNORO <br>
+        <a href="index2.html" download style="color: #fff; font-size: 30px;">Скачать построение сечений</a>
+        <br>
+        <br>
+        <br>
+        <br>
+        <br>
+        <a href="index.html" style="color: #fff; font-size: 30px;">Графический калькулятор</a>
+    </footer>
+</div>
+
+
+<script src="https://unpkg.com/three@0.141.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.141.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+"use strict";
+
+
+
+var polyhedra = {
+    cube: {
+        key: "cube",
+        name: "Куб ABCDA₁B₁C₁D₁",
+        info: "Куб • 8 вершин",
+        vertices: {
+            A:  new THREE.Vector3(-1, -1,  1),
+            B:  new THREE.Vector3( 1, -1,  1),
+            C:  new THREE.Vector3( 1,  1,  1),
+            D:  new THREE.Vector3(-1,  1,  1),
+            A1: new THREE.Vector3(-1, -1, -1),
+            B1: new THREE.Vector3( 1, -1, -1),
+            C1: new THREE.Vector3( 1,  1, -1),
+            D1: new THREE.Vector3(-1,  1, -1)
+        },
+        edges: [
+            ["A","B"],["B","C"],["C","D"],["D","A"],
+            ["A1","B1"],["B1","C1"],["C1","D1"],["D1","A1"],
+            ["A","A1"],["B","B1"],["C","C1"],["D","D1"]
+        ],
+        faces: [
+            ["A","B","C","D"],
+            ["A1","B1","C1","D1"],
+            ["A","B","B1","A1"],
+            ["B","C","C1","B1"],
+            ["C","D","D1","C1"],
+            ["D","A","A1","D1"]
+        ]
+    },
+    rectPrism: {
+        key: "rectPrism",
+        name: "Прямоугольный параллелепипед ABCDA₁B₁C₁D₁",
+        info: "Параллелепипед • 8 вершин",
+        vertices: {
+            A:  new THREE.Vector3(-1.6, -1,  1),
+            B:  new THREE.Vector3( 1.6, -1,  1),
+            C:  new THREE.Vector3( 1.6,  1,  1),
+            D:  new THREE.Vector3(-1.6,  1,  1),
+            A1: new THREE.Vector3(-1.6, -1, -1.4),
+            B1: new THREE.Vector3( 1.6, -1, -1.4),
+            C1: new THREE.Vector3( 1.6,  1, -1.4),
+            D1: new THREE.Vector3(-1.6,  1, -1.4)
+        },
+        edges: [
+            ["A","B"],["B","C"],["C","D"],["D","A"],
+            ["A1","B1"],["B1","C1"],["C1","D1"],["D1","A1"],
+            ["A","A1"],["B","B1"],["C","C1"],["D","D1"]
+        ],
+        faces: [
+            ["A","B","C","D"],
+            ["A1","B1","C1","D1"],
+            ["A","B","B1","A1"],
+            ["B","C","C1","B1"],
+            ["C","D","D1","C1"],
+            ["D","A","A1","D1"]
+        ]
+    },
+    prism3: {
+        key: "prism3",
+        name: "Треугольная призма ABC A₁B₁C₁",
+        info: "Треугольная призма • 6 вершин",
+        vertices: {
+            A:  new THREE.Vector3(-1, -0.6,  1),
+            B:  new THREE.Vector3( 1, -0.6,  1),
+            C:  new THREE.Vector3( 0,  1,   1),
+            A1: new THREE.Vector3(-1, -0.6, -1),
+            B1: new THREE.Vector3( 1, -0.6, -1),
+            C1: new THREE.Vector3( 0,  1,  -1)
+        },
+        edges: [
+            ["A","B"],["B","C"],["C","A"],
+            ["A1","B1"],["B1","C1"],["C1","A1"],
+            ["A","A1"],["B","B1"],["C","C1"]
+        ],
+        faces: [
+            ["A","B","C"],
+            ["A1","B1","C1"],
+            ["A","B","B1","A1"],
+            ["B","C","C1","B1"],
+            ["C","A","A1","C1"]
+        ]
+    },
+    hexPrism: {
+        key: "hexPrism",
+        name: "Правильная шестигранная призма A…F A₁…F₁",
+        info: "Шестигранная призма • 12 вершин",
+        vertices: (function () {
+            var v = {};
+            var namesBottom = ["A","B","C","D","E","F"];
+            var namesTop    = ["A1","B1","C1","D1","E1","F1"];
+            for (var k = 0; k < 6; k++) {
+                var angle = Math.PI / 3 * k;
+                var x = Math.cos(angle);
+                var y = Math.sin(angle);
+                v[namesBottom[k]] = new THREE.Vector3(x, y, 1);
+                v[namesTop[k]]    = new THREE.Vector3(x, y, -1);
+            }
+            return v;
+        })(),
+        edges: (function () {
+            var e = [];
+            var bottom = ["A","B","C","D","E","F"];
+            var top    = ["A1","B1","C1","D1","E1","F1"];
+            for (var i = 0; i < 6; i++) {
+                var j = (i + 1) % 6;
+                e.push([bottom[i], bottom[j]]);
+            }
+            for (var i2 = 0; i2 < 6; i2++) {
+                var j2 = (i2 + 1) % 6;
+                e.push([top[i2], top[j2]]);
+            }
+            for (var k = 0; k < 6; k++) {
+                e.push([bottom[k], top[k]]);
+            }
+            return e;
+        })(),
+        faces: [
+            ["A","B","C","D","E","F"],
+            ["A1","B1","C1","D1","E1","F1"],
+            ["A","B","B1","A1"],
+            ["B","C","C1","B1"],
+            ["C","D","D1","C1"],
+            ["D","E","E1","D1"],
+            ["E","F","F1","E1"],
+            ["F","A","A1","F1"]
+        ]
+    },
+    pyramid4: {
+        key: "pyramid4",
+        name: "Пирамида SABCD",
+        info: "Пирамида • 5 вершин",
+        vertices: {
+            A: new THREE.Vector3(-1, -1, -1),
+            B: new THREE.Vector3( 1, -1, -1),
+            C: new THREE.Vector3( 1,  1, -1),
+            D: new THREE.Vector3(-1,  1, -1),
+            S: new THREE.Vector3( 0,  0,  1)
+        },
+        edges: [
+            ["A","B"],["B","C"],["C","D"],["D","A"],
+            ["S","A"],["S","B"],["S","C"],["S","D"]
+        ],
+        faces: [
+            ["A","B","C","D"],
+            ["S","A","B"],
+            ["S","B","C"],
+            ["S","C","D"],
+            ["S","D","A"]
+        ]
+    },
+    tetra: {
+        key: "tetra",
+        name: "Правильный тетраэдр ABCD",
+        info: "Тетраэдр • 4 вершины",
+        vertices: {
+            A: new THREE.Vector3( 1,  1,  1),
+            B: new THREE.Vector3(-1, -1,  1),
+            C: new THREE.Vector3(-1,  1, -1),
+            D: new THREE.Vector3( 1, -1, -1)
+        },
+        edges: [
+            ["A","B"],["A","C"],["A","D"],
+            ["B","C"],["B","D"],["C","D"]
+        ],
+        faces: [
+            ["A","B","C"],
+            ["A","B","D"],
+            ["A","C","D"],
+            ["B","C","D"]
+        ]
+    },
+    octa: {
+        key: "octa",
+        name: "Октаэдр ABCDEF",
+        info: "Октаэдр • 6 вершин",
+        vertices: {
+            A: new THREE.Vector3( 1, 0, 0),
+            B: new THREE.Vector3(-1, 0, 0),
+            C: new THREE.Vector3( 0, 1, 0),
+            D: new THREE.Vector3( 0,-1, 0),
+            E: new THREE.Vector3( 0, 0, 1),
+            F: new THREE.Vector3( 0, 0,-1)
+        },
+        edges: [
+            ["E","A"],["E","C"],["E","B"],["E","D"],
+            ["F","A"],["F","C"],["F","B"],["F","D"],
+            ["A","C"],["C","B"],["B","D"],["D","A"]
+        ],
+        faces: [
+            ["E","A","C"],
+            ["E","C","B"],
+            ["E","B","D"],
+            ["E","D","A"],
+            ["F","C","A"],
+            ["F","B","C"],
+            ["F","D","B"],
+            ["F","A","D"]
+        ]
+    }
+};
+
+var currentPoly = polyhedra.cube;
+
+
+
+var scene, camera, renderer, controls;
+var polyGroup = null;
+var faceMesh = null;
+
+var sectionMesh = null;
+var sectionPlaneMesh = null;
+var sectionLine = null;
+
+var vertexMeshes = {};
+var vertexLabels = {};
+var userPoints = [];
+var selectedPoints = [];
+
+var sectionPointLabels = [];
+var sectionPointSpheres = [];
+var traceLines = [];
+var buildAnimationSteps = [];
+var animationTimeouts = [];
+
+
+var lastSectionInfo = null;
+var planeTripleIds = [];
+
+var raycaster = new THREE.Raycaster();
+var mouse = new THREE.Vector2();
+
+var baseVertexColor     = 0x93c5fd;
+var selectedVertexColor = 0xf97316;
+var baseUserColor       = 0x22d3ee;
+var selectedUserColor   = 0xfacc15;
+
+
+
+function createTextSprite(text, textColor, bgColor) {
+    if (!textColor) textColor = "#e5e7eb";
+    if (!bgColor) bgColor = "rgba(15,23,42,0.9)";
+
+    var canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 128;
+    var ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "bold 64px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillStyle = bgColor;
+    var padX = 40, padY = 22;
+    var metrics = ctx.measureText(text);
+    var w = metrics.width + padX;
+    var h = 64 + padY;
+    var x = canvas.width / 2;
+    var y = canvas.height / 2;
+    var rx = w / 2;
+    var ry = h / 2;
+    var r = 28;
+
+    ctx.beginPath();
+    ctx.moveTo(x - rx + r, y - ry);
+    ctx.lineTo(x + rx - r, y - ry);
+    ctx.quadraticCurveTo(x + rx, y - ry, x + rx, y - ry + r);
+    ctx.lineTo(x + rx, y + ry - r);
+    ctx.quadraticCurveTo(x + rx, y + ry, x + rx - r, y + ry);
+    ctx.lineTo(x - rx + r, y + ry);
+    ctx.quadraticCurveTo(x - rx, y + ry, x - rx, y + ry - r);
+    ctx.lineTo(x - rx, y - ry + r);
+    ctx.quadraticCurveTo(x - rx, y - ry, x - rx + r, y - ry);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = textColor;
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    var texture = new THREE.CanvasTexture(canvas);
+    var material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+    material.depthTest = false;
+    material.depthWrite = false;
+
+    var sprite = new THREE.Sprite(material);
+    sprite.scale.set(0.6, 0.3, 1);
+    sprite.renderOrder = 20;
+    return sprite;
+}
+
+
+
+function initScene() {
+    var container = document.getElementById("scene-container");
+
+    scene = new THREE.Scene();
+
+    var aspect = container.clientWidth / container.clientHeight;
+    camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 100);
+    camera.position.set(4, 3, 5);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.outputColorSpace = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    var amb = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(amb);
+
+    var dir1 = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir1.position.set(5, 6, 8);
+    scene.add(dir1);
+
+    var dir2 = new THREE.DirectionalLight(0x4f46e5, 0.4);
+    dir2.position.set(-3, -5, -7);
+    scene.add(dir2);
+
+    var axes = new THREE.AxesHelper(1.5);
+    axes.material.depthTest = false;
+    axes.renderOrder = 1;
+    scene.add(axes);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.09;
+    controls.rotateSpeed = 0.8;
+
+    addPolyhedron();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", function () {
+        var w = container.clientWidth;
+        var h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+
+    renderer.domElement.addEventListener("click", onCanvasClick);
+}
+
+
+
+function fitCameraToCurrentPoly() {
+    if (!polyGroup) return;
+    var box = new THREE.Box3().setFromObject(polyGroup);
+    if (!box.isEmpty()) {
+        var center = box.getCenter(new THREE.Vector3());
+        var size = box.getSize(new THREE.Vector3());
+        var radius = Math.max(size.x, size.y, size.z) * 0.7;
+        if (radius === 0) radius = 1;
+
+        controls.target.copy(center);
+
+        var dist = radius * 3.0;
+        camera.position.set(center.x + dist, center.y + dist, center.z + dist);
+        camera.near = dist / 20;
+        camera.far = dist * 10;
+        camera.updateProjectionMatrix();
+        controls.update();
+    }
+}
+
+
+
+function addPolyhedron() {
+    if (polyGroup) {
+        scene.remove(polyGroup);
+    }
+
+    polyGroup = new THREE.Group();
+    vertexMeshes = {};
+    vertexLabels = {};
+    userPoints = [];
+    selectedPoints = [];
+    sectionPointLabels = [];
+    sectionPointSpheres = [];
+    traceLines = [];
+    lastSectionInfo = null;
+    planeTripleIds = [];
+
+    var V = currentPoly.vertices;
+
+    // Грани
+    var facePositions = [];
+    for (var fi = 0; fi < currentPoly.faces.length; fi++) {
+        var face = currentPoly.faces[fi];
+        if (face.length < 3) continue;
+        var v0 = V[face[0]];
+        for (var i = 1; i < face.length - 1; i++) {
+            var v1 = V[face[i]];
+            var v2 = V[face[i + 1]];
+            facePositions.push(
+                v0.x, v0.y, v0.z,
+                v1.x, v1.y, v1.z,
+                v2.x, v2.y, v2.z
+            );
+        }
+    }
+    var faceGeom = new THREE.BufferGeometry();
+    faceGeom.setAttribute("position", new THREE.Float32BufferAttribute(facePositions, 3));
+    faceGeom.computeVertexNormals();
+    var faceMat = new THREE.MeshPhongMaterial({
+        color: 0x111827,
+        opacity: 0.6,
+        transparent: true,
+        side: THREE.DoubleSide,
+        shininess: 40,
+        specular: 0x4f46e5,
+        depthTest: true
+    });
+    faceMesh = new THREE.Mesh(faceGeom, faceMat);
+    faceMesh.renderOrder = 0;
+    polyGroup.add(faceMesh);
+
+    // Рёбра
+    var edgePositions = [];
+    for (var ei = 0; ei < currentPoly.edges.length; ei++) {
+        var e = currentPoly.edges[ei];
+        var p1 = V[e[0]];
+        var p2 = V[e[1]];
+        edgePositions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    }
+    var edgeGeom = new THREE.BufferGeometry();
+    edgeGeom.setAttribute("position", new THREE.Float32BufferAttribute(edgePositions, 3));
+    var edgeMat = new THREE.LineBasicMaterial({ color: 0x9ca3af });
+    var edgeLines = new THREE.LineSegments(edgeGeom, edgeMat);
+    edgeLines.renderOrder = 1;
+    polyGroup.add(edgeLines);
+
+    // Вершины
+    var sphereGeom = new THREE.SphereGeometry(0.06, 16, 16);
+    for (var name in V) {
+        if (!V.hasOwnProperty(name)) continue;
+        var pos = V[name];
+        var sphere = new THREE.Mesh(sphereGeom, new THREE.MeshPhongMaterial({ color: baseVertexColor }));
+        sphere.position.copy(pos);
+        sphere.renderOrder = 2;
+        vertexMeshes[name] = sphere;
+        polyGroup.add(sphere);
+
+        var label = createTextSprite(name);
+        label.position.copy(pos.clone().add(new THREE.Vector3(0, 0.18, 0)));
+        vertexLabels[name] = label;
+        polyGroup.add(label);
+    }
+
+    scene.add(polyGroup);
+    clearSection();
+    updateSelectedLabel();
+    updateSteps();
+    fitCameraToCurrentPoly();
+}
+
+
+
+function onCanvasClick(event) {
+    var rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    if (!faceMesh) return;
+
+    raycaster.setFromCamera(mouse, camera);
+    var intersects = raycaster.intersectObject(faceMesh, true);
+    if (!intersects.length) return;
+
+    var p = intersects[0].point.clone();
+
+    // привязка к вершине
+    var nearestName = null;
+    var minDist = Infinity;
+    for (var name in currentPoly.vertices) {
+        if (!currentPoly.vertices.hasOwnProperty(name)) continue;
+        var v = currentPoly.vertices[name];
+        var d = v.distanceTo(p);
+        if (d < minDist) {
+            minDist = d;
+            nearestName = name;
+        }
+    }
+
+    var snapR = 0.18;
+    if (nearestName && minDist < snapR) {
+        var pos = currentPoly.vertices[nearestName];
+        addOrToggleSelectedPoint({ kind: "vertex", name: nearestName, position: pos });
+        return;
+    }
+
+
+    var idx = userPoints.length + 1;
+    var pointName = "P" + idx;
+
+    var sphGeom = new THREE.SphereGeometry(0.06, 16, 16);
+    var sphere = new THREE.Mesh(sphGeom, new THREE.MeshPhongMaterial({ color: baseUserColor }));
+    sphere.position.copy(p);
+    sphere.renderOrder = 3;
+
+    var label = createTextSprite(pointName);
+    label.position.copy(p.clone().add(new THREE.Vector3(0, 0.18, 0)));
+
+    polyGroup.add(sphere);
+    polyGroup.add(label);
+
+    var userPoint = { name: pointName, position: p, sphere: sphere, label: label };
+    userPoints.push(userPoint);
+
+    addOrToggleSelectedPoint({ kind: "user", name: pointName, position: p });
+}
+
+function addOrToggleSelectedPoint(pt) {
+    var id = pt.kind + ":" + pt.name;
+    for (var i = 0; i < selectedPoints.length; i++) {
+        var sp = selectedPoints[i];
+        if (sp.kind === pt.kind && sp.name === pt.name) {
+            selectedPoints.splice(i, 1);
+            refreshSelectionVisuals();
+            updateSelectedLabel();
+            return;
+        }
+    }
+
+    if (selectedPoints.length >= 6) {
+        selectedPoints.shift();
+    }
+    selectedPoints.push(pt);
+    refreshSelectionVisuals();
+    updateSelectedLabel();
+}
+
+function refreshSelectionVisuals() {
+    var selectedIds = {};
+    for (var i = 0; i < selectedPoints.length; i++) {
+        var sp = selectedPoints[i];
+        selectedIds[sp.kind + ":" + sp.name] = true;
+    }
+
+    for (var name in vertexMeshes) {
+        if (!vertexMeshes.hasOwnProperty(name)) continue;
+        var sphere = vertexMeshes[name];
+        var id = "vertex:" + name;
+
+        var isSelected = !!selectedIds[id];
+        var isTriple   = planeTripleIds.indexOf(id) !== -1;
+
+        sphere.material.color.setHex(
+            isSelected ? selectedVertexColor : baseVertexColor
+        );
+        var scale = isTriple ? 1.35 : 1.0;
+        sphere.scale.set(scale, scale, scale);
+    }
+
+    for (var j = 0; j < userPoints.length; j++) {
+        var up = userPoints[j];
+        var uid = "user:" + up.name;
+
+        var isSelected  = !!selectedIds[uid];
+        var isTripleUsr = planeTripleIds.indexOf(uid) !== -1;
+
+        up.sphere.material.color.setHex(
+            isSelected ? selectedUserColor : baseUserColor
+        );
+        var scaleUser = isTripleUsr ? 1.35 : 1.0;
+        up.sphere.scale.set(scaleUser, scaleUser, scaleUser);
+    }
+}
+
+function updateSelectedLabel() {
+    var lbl = document.getElementById("selected-label");
+    if (!selectedPoints.length) {
+        lbl.textContent = "—";
+        return;
+    }
+    var arr = [];
+    for (var i = 0; i < selectedPoints.length; i++) arr.push(selectedPoints[i].name);
+    lbl.textContent = arr.join(", ");
+}
+
+
+
+function areCollinear(p1, p2, p3) {
+    var v1 = p2.clone().sub(p1);
+    var v2 = p3.clone().sub(p1);
+    var cross = new THREE.Vector3().crossVectors(v1, v2);
+    return cross.length() < 1e-6;
+}
+
+function buildSection() {
+    var statusEl = document.getElementById("status");
+
+    if (selectedPoints.length < 3) {
+        statusEl.textContent = "Для построения сечения нужно минимум 3 отмеченные точки. Сейчас их: " + selectedPoints.length + ".";
+        statusEl.className = "status status-error";
+        lastSectionInfo = null;
+        planeTripleIds = [];
+        clearSection();
+        updateSteps();
+        return;
+    }
+
+    var triple = null;
+
+    if (selectedPoints.length >= 3) {
+        var A = selectedPoints[selectedPoints.length - 3];
+        var B = selectedPoints[selectedPoints.length - 2];
+        var C = selectedPoints[selectedPoints.length - 1];
+        if (!areCollinear(A.position, B.position, C.position)) {
+            triple = [A, B, C];
+        }
+    }
+
+    if (!triple) {
+        outer:
+            for (var i = 0; i < selectedPoints.length; i++) {
+                for (var j = i + 1; j < selectedPoints.length; j++) {
+                    for (var k = j + 1; k < selectedPoints.length; k++) {
+                        var p1 = selectedPoints[i].position;
+                        var p2 = selectedPoints[j].position;
+                        var p3 = selectedPoints[k].position;
+                        if (!areCollinear(p1, p2, p3)) {
+                            triple = [selectedPoints[i], selectedPoints[j], selectedPoints[k]];
+                            break outer;
+                        }
+                    }
+                }
+            }
+    }
+
+    if (!triple) {
+        statusEl.textContent = "Все отмеченные точки почти лежат на одной прямой. Сечение не определяется — построение невозможно.";
+        statusEl.className = "status status-error";
+        clearSection();
+        lastSectionInfo = { possible: false, reason: "collinear", triple: null, intersections: [] };
+        planeTripleIds = [];
+        refreshSelectionVisuals();
+        updateSteps();
+        return;
+    }
+
+    var P1 = triple[0].position.clone();
+    var P2 = triple[1].position.clone();
+    var P3 = triple[2].position.clone();
+
+    var plane = new THREE.Plane().setFromCoplanarPoints(P1, P2, P3);
+
+    var intersections = findIntersectionsWithPolyhedron(plane);
+
+    if (intersections.length < 3) {
+        statusEl.textContent = "Плоскость, проходящая через выбранные точки, пересекает многогранник менее чем в трёх точках. Многоугольника сечения нет.";
+        statusEl.className = "status status-error";
+        clearSection();
+        lastSectionInfo = {
+            possible: false,
+            reason: "less-than-3",
+            triple: triple.map(function (p) { return p.name; }),
+            intersections: []
+        };
+        planeTripleIds = [];
+        refreshSelectionVisuals();
+        updateSteps();
+        return;
+    }
+
+    var ordered = sortIntersectionsInPlane(intersections, plane);
+    var named = [];
+    for (var t = 0; t < ordered.length; t++) {
+        var inter = ordered[t];
+        inter.name = "K" + (t + 1);
+        named.push(inter);
+    }
+
+    drawSection(plane, named);
+
+    statusEl.textContent = "Сечение построено. Через точки " +
+        triple.map(function (p) { return p.name; }).join(", ") +
+        " проведено сечение; точки K₁, K₂, … и многоугольник уже видны на модели.";
+    statusEl.className = "status status-ok";
+
+    lastSectionInfo = {
+        possible: true,
+        triple: triple.map(function (p) { return p.name; }),
+        intersections: named
+    };
+
+    planeTripleIds = triple.map(function (p) { return p.kind + ":" + p.name; });
+    refreshSelectionVisuals();
+    updateSteps();
+}
+
+function clearSection() {
+    if (sectionMesh) {
+        scene.remove(sectionMesh);
+        sectionMesh = null;
+    }
+    if (sectionPlaneMesh) {
+        scene.remove(sectionPlaneMesh);
+        sectionPlaneMesh = null;
+    }
+    if (sectionLine) {
+        scene.remove(sectionLine);
+        sectionLine = null;
+    }
+    if (sectionPointLabels.length) {
+        for (var i = 0; i < sectionPointLabels.length; i++) {
+            scene.remove(sectionPointLabels[i]);
+        }
+        sectionPointLabels = [];
+    }
+    if (sectionPointSpheres.length) {
+        for (var j = 0; j < sectionPointSpheres.length; j++) {
+            scene.remove(sectionPointSpheres[j]);
+        }
+        sectionPointSpheres = [];
+    }
+    if (traceLines.length) {
+        for (var k = 0; k < traceLines.length; k++) {
+            scene.remove(traceLines[k]);
+        }
+        traceLines = [];
+    }
+}
+
+
+
+function findIntersectionsWithPolyhedron(plane) {
+    var result = [];
+    var eps = 1e-6;
+    var V = currentPoly.vertices;
+
+    function existsPoint(p) {
+        for (var i = 0; i < result.length; i++) {
+            if (result[i].point.distanceTo(p) < 1e-4) return true;
+        }
+        return false;
+    }
+
+    for (var ei = 0; ei < currentPoly.edges.length; ei++) {
+        var e = currentPoly.edges[ei];
+        var n1 = e[0];
+        var n2 = e[1];
+        var v1 = V[n1];
+        var v2 = V[n2];
+        var d1 = plane.distanceToPoint(v1);
+        var d2 = plane.distanceToPoint(v2);
+
+        if (Math.abs(d1) < eps && !existsPoint(v1)) {
+            result.push({ point: v1.clone(), edge: [n1, n2] });
+        }
+        if (Math.abs(d2) < eps && !existsPoint(v2)) {
+            result.push({ point: v2.clone(), edge: [n1, n2] });
+        }
+
+        if (d1 * d2 < -eps * eps) {
+            var t = d1 / (d1 - d2);
+            if (t >= -eps && t <= 1 + eps) {
+                var p = new THREE.Vector3().lerpVectors(v1, v2, t);
+                if (!existsPoint(p)) {
+                    result.push({ point: p, edge: [n1, n2] });
+                }
+            }
+        }
+    }
+    return result;
+}
+
+
+
+function sortIntersectionsInPlane(intersections, plane) {
+    if (intersections.length <= 2) return intersections.slice();
+
+    var center = new THREE.Vector3();
+    for (var i = 0; i < intersections.length; i++) {
+        center.add(intersections[i].point);
+    }
+    center.multiplyScalar(1 / intersections.length);
+
+    var n = plane.normal.clone().normalize();
+    var any = (Math.abs(n.x) < 0.9) ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    var u = new THREE.Vector3().crossVectors(any, n).normalize();
+    var v = new THREE.Vector3().crossVectors(n, u).normalize();
+
+    var arr = [];
+    for (i = 0; i < intersections.length; i++) {
+        var p = intersections[i].point;
+        var r = p.clone().sub(center);
+        var x = r.dot(u);
+        var y = r.dot(v);
+        var ang = Math.atan2(y, x);
+        arr.push({ inter: intersections[i], ang: ang });
+    }
+
+    arr.sort(function (a, b) { return a.ang - b.ang; });
+    var res = [];
+    for (i = 0; i < arr.length; i++) res.push(arr[i].inter);
+    return res;
+}
+
+
+
+function drawSection(plane, namedIntersections) {
+    buildAnimationSteps = [];
+    clearSection();
+    if (namedIntersections.length < 3) return;
+
+    var i;
+
+
+    var tris = [];
+    var p0 = namedIntersections[0].point;
+    for (i = 1; i < namedIntersections.length - 1; i++) {
+        var p1 = namedIntersections[i].point;
+        var p2 = namedIntersections[i + 1].point;
+        tris.push(
+            p0.x, p0.y, p0.z,
+            p1.x, p1.y, p1.z,
+            p2.x, p2.y, p2.z
+        );
+    }
+    var secGeom = new THREE.BufferGeometry();
+    secGeom.setAttribute("position", new THREE.Float32BufferAttribute(tris, 3));
+    secGeom.computeVertexNormals();
+    var secMat = new THREE.MeshPhongMaterial({
+        color: 0x22d3ee,
+        opacity: 0.35,
+        transparent: true,
+        side: THREE.DoubleSide,
+        shininess: 90,
+        specular: 0xffffff,
+        depthTest: false,
+        depthWrite: false
+    });
+    sectionMesh = new THREE.Mesh(secGeom, secMat);
+    sectionMesh.renderOrder = 10;
+    scene.add(sectionMesh);
+
+
+    var loopPoints = namedIntersections.map(function (obj) { return obj.point; });
+    var lineGeom = new THREE.BufferGeometry().setFromPoints(loopPoints);
+    var lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, depthTest: false });
+    sectionLine = new THREE.LineLoop(lineGeom, lineMat);
+    sectionLine.renderOrder = 11;
+    scene.add(sectionLine);
+
+
+    sectionPointLabels = [];
+    sectionPointSpheres = [];
+    for (i = 0; i < namedIntersections.length; i++) {
+        var inter = namedIntersections[i];
+
+        var kGeom = new THREE.SphereGeometry(0.055, 16, 16);
+        var kMat  = new THREE.MeshPhongMaterial({ color: 0xfacc15, depthTest: false });
+        var kSphere = new THREE.Mesh(kGeom, kMat);
+        kSphere.position.copy(inter.point);
+        kSphere.renderOrder = 12;
+        scene.add(kSphere);
+        sectionPointSpheres.push(kSphere);
+
+        var label = createTextSprite(inter.name, "#e0f2fe", "rgba(15,23,42,0.95)");
+        label.position.copy(inter.point.clone().add(new THREE.Vector3(0, 0.18, 0)));
+        label.renderOrder = 13;
+        sectionPointLabels.push(label);
+        scene.add(label);
+    }
+
+  
+    var n = plane.normal.clone().normalize();
+    var any = (Math.abs(n.x) < 0.9) ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    var u = new THREE.Vector3().crossVectors(any, n).normalize();
+    var v = new THREE.Vector3().crossVectors(n, u).normalize();
+
+    var center = new THREE.Vector3();
+    for (i = 0; i < namedIntersections.length; i++) center.add(namedIntersections[i].point);
+    center.multiplyScalar(1 / namedIntersections.length);
+
+    var size = 3.5;
+    var pA = center.clone().addScaledVector(u, size).addScaledVector(v, size);
+    var pB = center.clone().addScaledVector(u, -size).addScaledVector(v, size);
+    var pC = center.clone().addScaledVector(u, -size).addScaledVector(v, -size);
+    var pD = center.clone().addScaledVector(u, size).addScaledVector(v, -size);
+
+    var planePos = [
+        pA.x, pA.y, pA.z,
+        pB.x, pB.y, pB.z,
+        pC.x, pC.y, pC.z,
+
+        pA.x, pA.y, pA.z,
+        pC.x, pC.y, pC.z,
+        pD.x, pD.y, pD.z
+    ];
+    var planeGeom = new THREE.BufferGeometry();
+    planeGeom.setAttribute("position", new THREE.Float32BufferAttribute(planePos, 3));
+    var planeMat = new THREE.MeshBasicMaterial({
+        color: 0x4f46e5,
+        opacity: 0.13,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false
+    });
+    sectionPlaneMesh = new THREE.Mesh(planeGeom, planeMat);
+    sectionPlaneMesh.renderOrder = 5;
+    scene.add(sectionPlaneMesh);
+
+    drawTracesOnFaces(namedIntersections);
+
+
+for (var i = 0; i < traceLines.length; i++) {
+
+    buildAnimationSteps.push({
+        type: "line",
+        object: traceLines[i]
+    });
+
+    if (sectionPointSpheres[i]) {
+
+        buildAnimationSteps.push({
+            type: "point",
+            sphere: sectionPointSpheres[i],
+            label: sectionPointLabels[i]
+        });
+    }
+}
+}
+
+function getEdgeKey(a, b) {
+    return (a < b) ? a + "|" + b : b + "|" + a;
+}
+
+function buildEdgeFaceMap() {
+    var map = {};
+    var faces = currentPoly.faces;
+
+    for (var fi = 0; fi < faces.length; fi++) {
+        var face = faces[fi];
+        for (var i = 0; i < face.length; i++) {
+            var v1 = face[i];
+            var v2 = face[(i + 1) % face.length];
+            var key = getEdgeKey(v1, v2);
+            if (!map[key]) map[key] = [];
+            map[key].push(fi);
+        }
+    }
+    return map;
+}
+
+function drawTracesOnFaces(namedIntersections) {
+    traceLines = [];
+    var edgeFaceMap = buildEdgeFaceMap();
+    var faces = currentPoly.faces;
+
+    var facePointsMap = {};
+
+    for (var i = 0; i < namedIntersections.length; i++) {
+        var inter = namedIntersections[i];
+        var e = inter.edge;
+        var key = getEdgeKey(e[0], e[1]);
+        var faceIndices = edgeFaceMap[key] || [];
+        for (var f = 0; f < faceIndices.length; f++) {
+            var fi = faceIndices[f];
+            if (!facePointsMap[fi]) facePointsMap[fi] = [];
+            facePointsMap[fi].push(inter.point.clone());
+        }
+    }
+
+    for (var fiStr in facePointsMap) {
+        if (!facePointsMap.hasOwnProperty(fiStr)) continue;
+        var fi = parseInt(fiStr, 10);
+        var pts = facePointsMap[fi];
+
+        var unique = [];
+        for (var p = 0; p < pts.length; p++) {
+            var good = true;
+            for (var q = 0; q < unique.length; q++) {
+                if (unique[q].distanceTo(pts[p]) < 1e-4) { good = false; break; }
+            }
+            if (good) unique.push(pts[p]);
+        }
+        pts = unique;
+        if (pts.length < 2) continue;
+
+        var p0 = pts[0];
+        var p1 = pts[1];
+        var dir = p1.clone().sub(p0);
+        if (dir.length() < 1e-6) continue;
+        dir.normalize();
+
+        var tMin = 0, tMax = 0;
+        for (var r = 0; r < pts.length; r++) {
+            var v = pts[r].clone().sub(p0);
+            var t = v.dot(dir);
+            if (r === 0) {
+                tMin = tMax = t;
+            } else {
+                if (t < tMin) tMin = t;
+                if (t > tMax) tMax = t;
+            }
+        }
+
+        var extend = 0.35;
+        tMin -= extend;
+        tMax += extend;
+
+        var Pstart = p0.clone().addScaledVector(dir, tMin);
+        var Pend   = p0.clone().addScaledVector(dir, tMax);
+
+        var points = [];
+
+
+for (var step = 0; step <= 50; step++) {
+
+    var t = step / 50;
+
+    points.push(
+        new THREE.Vector3().lerpVectors(Pstart, Pend, t)
+    );
+}
+
+var traceGeom = new THREE.BufferGeometry().setFromPoints(points);
+
+
+traceGeom.setDrawRange(0, 0);
+
+var traceMat  = new THREE.LineBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.45,
+    depthTest: false
+});
+
+var trace = new THREE.Line(traceGeom, traceMat);
+
+
+trace.userData.maxPoints = points.length;
+        trace.renderOrder = 9;
+        scene.add(trace);
+        traceLines.push(trace);
+    }
+}
+
+function animateSectionBuild() {
+
+
+    traceLines.forEach(function(line) {
+        line.visible = false;
+    });
+
+    sectionPointSpheres.forEach(function(point) {
+        point.visible = false;
+    });
+
+    sectionPointLabels.forEach(function(label) {
+        label.visible = false;
+    });
+
+    if (sectionMesh) sectionMesh.visible = false;
+    if (sectionLine) sectionLine.visible = false;
+
+    let delay = 0;
+
+    buildAnimationSteps.forEach(function(step) {
+
+        var timeout = setTimeout(function() {
+
+  
+            if (step.type === "line") {
+
+                step.object.visible = true;
+
+                animateLineDrawing(step.object, 700);
+            }
+
+  
+            if (step.type === "point") {
+
+                step.sphere.visible = true;
+
+                if (step.label) {
+                    step.label.visible = true;
+                }
+            }
+
+        }, delay);
+        animationTimeouts.push(timeout);
+
+        delay += 900;
+    });
+
+
+    var timeout = setTimeout(function() {
+
+        if (sectionMesh) {
+            sectionMesh.visible = true;
+        }
+
+        if (sectionLine) {
+            sectionLine.visible = true;
+        }
+
+    }, delay + 300);
+    animationTimeouts.push(timeout);
+}
+function animateLineDrawing(line, duration) {
+
+    var geometry = line.geometry;
+
+    geometry.setDrawRange(0, 0);
+
+    var maxPoints = line.userData.maxPoints || 50;
+
+    var startTime = performance.now();
+
+    function update(now) {
+
+        var elapsed = now - startTime;
+
+        var progress = Math.min(elapsed / duration, 1);
+
+        var visiblePoints = Math.floor(progress * maxPoints);
+
+        geometry.setDrawRange(0, visiblePoints);
+
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+
+
+function updateSteps() {
+    var list = document.getElementById("steps-list");
+    list.innerHTML = "";
+
+    if (!lastSectionInfo) {
+        var li0 = document.createElement("li");
+        li0.innerHTML =
+            "<strong>Шаг 0.</strong> Выберите многогранник, отметьте несколько точек (вершины или P₁, P₂, …) " +
+            "и нажмите <code>«Построить сечение»</code>. Программа сама найдёт точки K₁, K₂, … и составит текст построения.";
+        list.appendChild(li0);
+        return;
+    }
+
+    if (!lastSectionInfo.possible) {
+        var liBad = document.createElement("li");
+        if (lastSectionInfo.reason === "collinear") {
+            liBad.innerHTML =
+                "<strong>Построение сечения невозможно.</strong> Все выбранные точки почти лежат на одной прямой, " +
+                "поэтому по ним нельзя однозначно задать плоскость. Нужно выбрать другой набор точек.";
+        } else {
+            liBad.innerHTML =
+                "<strong>Построение сечения невозможно.</strong> Плоскость, проходящая через выбранные точки, " +
+                "пересекает многогранник менее чем в трёх точках, поэтому многоугольника сечения нет.";
+        }
+        list.appendChild(liBad);
+        return;
+    }
+
+    var triplePoints  = lastSectionInfo.triple || [];
+    var intersections = lastSectionInfo.intersections || [];
+
+
+
+    var li1 = document.createElement("li");
+    if (triplePoints.length === 3) {
+        li1.innerHTML =
+            "<strong>Шаг 1. Исходные точки.</strong> По условию сечение должно проходить через точки " +
+            "<code>" + triplePoints.join(", ") + "</code>. " +
+            "На модели эти точки уже отмечены. Соединяем те из них, которые лежат на одной грани " +
+            "(например, <code>" + triplePoints[0] + triplePoints[1] + "</code>, <code>" +
+            triplePoints[1] + triplePoints[2] + "</code> и т.п.). " +
+            "Полученные отрезки — первые видимые части будущего сечения на соответствующих гранях.";
+    } else {
+        li1.innerHTML =
+            "<strong>Шаг 1. Исходные точки.</strong> Выбраны три неколлинеарные точки на поверхности многогранника. " +
+            "Соединяем те из них, которые лежат на одной грани, получая первые отрезки будущего сечения.";
+    }
+    list.appendChild(li1);
+
+
+
+    var li2 = document.createElement("li");
+    if (triplePoints.length === 3) {
+        li2.innerHTML =
+            "<strong>Шаг 2. Плоскость сечения.</strong> Через три неколлинеарные точки " +
+            "<code>" + triplePoints.join(", ") + "</code> проходит единственная плоскость. " +
+            "Эта плоскость и задаётся нашими исходными точками. На чертеже её можно обозначить буквой α:<br>" +
+            "<code>α = (" + triplePoints.join(", ") + ")</code>.<br>" +
+            "Дальнейшие построения выполняем не через «абстрактную» плоскость, а через прямые внутри граней: " +
+            "соединяем точки, продлеваем полученные прямые до пересечения с рёбрами.";
+    } else {
+        li2.innerHTML =
+            "<strong>Шаг 2. Плоскость сечения.</strong> Через выбранные три неколлинеарные точки проводится плоскость сечения. " +
+            "При желании можно обозначить её α, но сама логика построений будет опираться на прямые в гранях.";
+    }
+    list.appendChild(li2);
+
+
+
+    var li3 = document.createElement("li");
+    var html3 =
+        "<strong>Шаг 3. Новые точки от продолжений прямых.</strong> " +
+        "Рассматриваем каждую грань, на которой уже есть две точки (исходные или найденные). " +
+        "Соединяем их прямой и <em>продолжаем</em> эту прямую до пересечения с соседними рёбрами грани. " +
+        "Точки пересечения обозначаем K₁, K₂, … — они уже показаны на модели.<br>";
+
+    if (triplePoints.length === 3) {
+
+        html3 +=
+            "Например, если на грани лежат точки <code>" + triplePoints[1] + "</code> и <code>" +
+            triplePoints[2] + "</code>, то прямая <code>" + triplePoints[1] + triplePoints[2] +
+            "</code> пересекает какое-то ребро этой грани в точке K₂. " +
+            "В школьной записи это выглядит так:<br>" +
+            "<code>" + triplePoints[1] + triplePoints[2] + " ∩ AC = K₂</code> (читаем: «прямая " +
+            triplePoints[1] + triplePoints[2] + " пересекает ребро AC в точке K₂»).<br>" +
+            "Аналогично можно записывать и другие пересечения, например: " +
+            "<code>" + triplePoints[0] + triplePoints[1] + " ∩ BD = K₁</code> и т.д. " +
+            "Конкретные рёбра зависят от того, где именно лежат выбранные точки; на модели все такие K уже построены автоматически.";
+    } else {
+        html3 +=
+            "Символически это можно оформлять так: <code>P₂P₃ ∩ AC = K₂</code>, " +
+            "то есть прямая P₂P₃ пересекает ребро AC в точке K₂. " +
+            "Конкретные обозначения зависят от названий рёбер в задаче.";
+    }
+
+    li3.innerHTML = html3;
+    list.appendChild(li3);
+
+
+
+    var li4 = document.createElement("li");
+    var html4 =
+        "<strong>Шаг 4. Соединяем точки сечения по граням.</strong> " +
+        "Рассмотрим точки K₁, K₂, … на поверхности многогранника. " +
+        "Если две такие точки лежат на одной грани, соединяем их отрезком — это часть многоугольника сечения на данной грани. " +
+        "На модели вспомогательные прямые (продолжения внутри граней) показаны тонкими светлыми линиями.";
+
+    if (intersections.length >= 3) {
+        var edgeFaceMap = buildEdgeFaceMap();
+        var segments = [];
+
+        for (var k = 0; k < intersections.length; k++) {
+            var curr = intersections[k];
+            var next = intersections[(k + 1) % intersections.length];
+
+            var e1 = curr.edge;
+            var e2 = next.edge;
+
+            var key1 = getEdgeKey(e1[0], e1[1]);
+            var key2 = getEdgeKey(e2[0], e2[1]);
+
+            var faces1 = edgeFaceMap[key1] || [];
+            var faces2 = edgeFaceMap[key2] || [];
+
+            var commonFace = null;
+            for (var f1 = 0; f1 < faces1.length && !commonFace; f1++) {
+                for (var f2 = 0; f2 < faces2.length && !commonFace; f2++) {
+                    if (faces1[f1] === faces2[f2]) {
+                        commonFace = faces1[f1];
+                    }
+                }
+            }
+
+            segments.push({
+                from: curr.name,
+                to:   next.name,
+                faceIndex: commonFace
+            });
+        }
+
+        html4 += "<br>Отрезки многоугольника сечения можно записать, указывая соответствующую грань:";
+
+        html4 += "<br><code>";
+        for (var s = 0; s < segments.length; s++) {
+            var seg = segments[s];
+            var from = seg.from;
+            var to   = seg.to;
+            var faceText = "";
+
+            if (seg.faceIndex !== null && currentPoly.faces[seg.faceIndex]) {
+                var faceVertices = currentPoly.faces[seg.faceIndex];
+                faceText = "(" + faceVertices.join("") + ")";
+            }
+
+            if (faceText) {
+                html4 += faceText + ": " + from + to + " — отрезок сечения";
+            } else {
+                html4 += from + to + " — отрезок сечения";
+            }
+
+            if (s !== segments.length - 1) html4 += "; ";
+        }
+        html4 += "</code>";
+    } else {
+        html4 += "<br>Трёх точек пересечения недостаточно, чтобы получить замкнутый многоугольник.";
+    }
+
+    li4.innerHTML = html4;
+    list.appendChild(li4);
+
+
+
+    var li5 = document.createElement("li");
+    if (intersections.length >= 3) {
+        var namesK = intersections.map(function (p) { return p.name; });
+        li5.innerHTML =
+            "<strong>Шаг 5. Итоговое сечение.</strong> Соединяя точки " +
+            "<code>" + namesK.join(" → ") + " → " + namesK[0] + "</code>, " +
+            "получаем замкнутый многоугольник — это и есть сечение многогранника. " +
+            "На модели этот многоугольник заштрихован, а тонкие линии на гранях показывают дополнительные построения, " +
+            "которые ученики обычно дорисовывают в тетради: продолжения прямых внутри граней до пересечения с рёбрами.";
+    } else {
+        li5.innerHTML =
+            "<strong>Шаг 5.</strong> Так как точек пересечения недостаточно, замкнутого многоугольника не получается, " +
+            "поэтому секущего многоугольника здесь нет.";
+    }
+    list.appendChild(li5);
+
+    setTimeout(function () {
+        var first = list.querySelector("li");
+        if (first) {
+            first.classList.add("highlighted");
+            setTimeout(function () {
+                first.classList.remove("highlighted");
+            }, 800);
+        }
+    }, 80);
+}
+
+
+
+function updatePolyInfo() {
+    document.getElementById("poly-caption").textContent =
+        "Выбранный многогранник: " + currentPoly.name + ". Кликайте по поверхности, чтобы отмечать точки (буквами).";
+    document.getElementById("poly-info").textContent = currentPoly.info;
+}
+
+function attachHandlers() {
+    var polySelect = document.getElementById("poly-select");
+    var buildBtn   = document.getElementById("build-btn");
+    var resetBtn   = document.getElementById("reset-btn");
+    var animateBtn = document.getElementById("animate-btn");
+
+    polySelect.addEventListener("change", function () {
+        var key = polySelect.value;
+        currentPoly = polyhedra[key] || polyhedra.cube;
+        addPolyhedron();
+        updatePolyInfo();
+        var status = document.getElementById("status");
+        status.textContent = "Многогранник изменён. Отметьте точки и постройте сечение.";
+        status.className = "status status-ok";
+    });
+
+    buildBtn.addEventListener("click", function () {
+        buildSection();
+    });
+
+    animateBtn.addEventListener("click", function () {
+
+    buildSection();
+
+    setTimeout(function() {
+        animateSectionBuild();
+    }, 100);
+
+});
+
+    resetBtn.addEventListener("click", function () {
+
+
+    animationTimeouts.forEach(function(t) {
+        clearTimeout(t);
+    });
+
+    animationTimeouts = [];
+
+
+    clearSection();
+
+
+    userPoints = [];
+    selectedPoints = [];
+    planeTripleIds = [];
+    buildAnimationSteps = [];
+    lastSectionInfo = [];
+
+
+    if (polyGroup) {
+        scene.remove(polyGroup);
+        polyGroup = null;
+    }
+
+
+    addPolyhedron();
+
+    updateSelectedLabel();
+    updateSteps();
+
+    var status = document.getElementById("status");
+
+    status.textContent =
+        "Сброс выполнен. Фигура очищена.";
+
+    status.className = "status status-ok";
+});
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    initScene();
+    updatePolyInfo();
+    updateSelectedLabel();
+    updateSteps();
+    attachHandlers();
+});
+</script>
+</body>
+</html>
